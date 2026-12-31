@@ -1,4 +1,4 @@
-// Erzeugt extension/icons.js. Quellen in dieser Reihenfolge:
+// Generates extension/icons.js. Sources, in this order:
 //   1. "icon" of the rule: 'slug' = simple-icons (CC0), 'logos:slug' = gilbarbara/logos (CC0), 'devicon:slug' = devicon (MIT),
 //      'lucide:slug' = neutral symbol from Lucide (ISC), shown in the text color
 //   2. extension/icons/tech/<name>.webp, fetched with scripts/fetch-favicons.py

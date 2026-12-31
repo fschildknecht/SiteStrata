@@ -37,7 +37,7 @@ function startDocument(tabId, documentId, url) {
 async function setBadge(tabId, count) {
   try {
     await chrome.action.setBadgeText({ tabId, text: count ? String(count) : '' });
-  } catch { /* Tab wurde inzwischen geschlossen */ }
+  } catch { /* the tab has been closed in the meantime */ }
 }
 chrome.action.setBadgeBackgroundColor({ color: '#2F6699' });
 chrome.action.setBadgeTextColor({ color: '#FFFFFF' });
@@ -63,7 +63,7 @@ async function scan(tabId) {
   if (!page?.result) return;
 
   let tab = getTab(tabId);
-  if (tab.documentId !== before || page.documentId !== globals?.documentId) return; // inzwischen weiternavigiert
+  if (tab.documentId !== before || page.documentId !== globals?.documentId) return; // navigated on in the meantime
   if (tab.documentId !== page.documentId) tab = startDocument(tabId, page.documentId, page.result.href);
 
   const cookies = await chrome.cookies.getAll({ url: page.result.href }).catch(() => []);

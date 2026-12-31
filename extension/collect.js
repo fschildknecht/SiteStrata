@@ -109,7 +109,7 @@ export function collectGlobals(paths) {
     } catch { /* getters of the page may throw */ }
   }
 
-  // Frameworks ohne Globals hinterlassen Spuren direkt an DOM-Knoten.
+  // Frameworks without globals leave traces directly on DOM nodes.
   try {
     const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_ELEMENT);
     for (let el = walker.currentNode, i = 0; el && i < 3000; el = walker.nextNode(), i++) {
