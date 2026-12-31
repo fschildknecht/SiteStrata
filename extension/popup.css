@@ -23,6 +23,12 @@ h1 { margin: 0; font-size: 15px; font-weight: 600; overflow: hidden; text-overfl
 #copy { flex: none; padding: 5px 10px; font-size: 12px; background: transparent; border: 1px solid #ffffff80; border-radius: 6px; }
 #copy:hover { background: #ffffff26; }
 
+#hosting { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--line); }
+#hosting > div { flex: 1; min-width: 0; }
+#hosting b { font-weight: 600; }
+#hosting small { display: block; font-size: 12px; color: var(--muted); }
+#hosting a { color: var(--link); }
+
 #notice { display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: var(--notice); font-size: 12px; }
 #notice span { flex: 1; }
 #reload { flex: none; padding: 3px 8px; background: transparent; border: 1px solid currentColor; border-radius: 6px; }
@@ -32,7 +38,9 @@ h2 { margin: 12px 14px 2px; font-size: 12px; font-weight: 600; color: var(--mute
 .row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 14px; border: 0; background: transparent; text-align: left; }
 .row:hover, .row[aria-expanded="true"] { background: var(--hover); }
 .icon { flex: none; width: 20px; height: 20px; fill: var(--brand, currentColor); }
-.initial { flex: none; width: 20px; height: 20px; border: 1px solid var(--empty); border-radius: 5px; color: var(--muted); font-size: 11px; line-height: 18px; text-align: center; }
+.logo { object-fit: contain; }
+@media (prefers-color-scheme: dark) { .logo { padding: 2px; border-radius: 4px; background: #fff; } } /* many logos are made for a light background */
+.symbol { background: var(--muted); mask: center / 18px no-repeat; }
 .name { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
 .version { margin-left: 6px; font-weight: 400; font-size: 12px; color: var(--muted); }
 

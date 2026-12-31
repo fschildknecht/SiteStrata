@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de-CH">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <title>SiteStrata</title>
@@ -10,11 +10,12 @@
     <img src="icons/icon-48.png" alt="" width="28" height="28">
     <div class="site">
       <h1 id="host">SiteStrata</h1>
-      <p id="summary" aria-live="polite">Seite wird gelesen …</p>
+      <p id="summary" aria-live="polite">Reading page …</p>
     </div>
-    <button id="copy" type="button" title="Ergebnis mit allen Belegen als JSON kopieren">JSON kopieren</button>
+    <button id="copy" type="button" title="Copy the result with all evidence as JSON">Copy JSON</button>
   </header>
-  <div id="notice" hidden><span></span><button id="reload" type="button">Neu laden</button></div>
+  <div id="hosting" hidden></div>
+  <div id="notice" hidden><span></span><button id="reload" type="button">Reload</button></div>
   <main id="list"></main>
   <script type="module" src="popup.js"></script>
 </body>

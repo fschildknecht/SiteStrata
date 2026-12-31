@@ -1,4 +1,5 @@
 import { RULES, CATEGORIES } from './rules.js';
+import { findHost } from './engine.js';
 import { ICONS } from './icons.js';
 
 const $ = (id) => document.getElementById(id);
@@ -9,14 +10,15 @@ const el = (tag, props = {}, ...children) => {
 };
 
 const KINDS = {
-  url: 'Geladene Datei', header: 'HTTP-Header', meta: 'Meta-Tag', cookie: 'Cookie', title: 'Seitentitel', js: 'JavaScript-Variable',
-  css: 'CSS-Variable', dom: 'HTML-Element', protocol: 'Übertragungsprotokoll', implied: 'Folgt aus',
+  url: 'Loaded file', header: 'HTTP header', meta: 'Meta tag', cookie: 'Cookie', title: 'Page title', ip: 'Server IP address', asset: 'HTTP header of the site\'s own files', script: 'Code in the page', logo: 'Payment logo on the page',
+  csp: 'Allowed by the server (Content-Security-Policy)', hint: 'Prepared connection (preconnect)', js: 'JavaScript variable',
+  css: 'CSS variable', dom: 'HTML element', protocol: 'Transfer protocol', implied: 'Implied by',
 };
 const PROBES = {
-  $react: 'React-Interna an DOM-Knoten (__reactFiber$)', $vue3: 'Vue-App an DOM-Knoten (__vue_app__)',
-  $vue2: 'Vue-Instanz an DOM-Knoten (__vue__)', $nuxt: 'Nuxt-Instanz in der Vue-App ($nuxt.versions)',
+  $react: 'React internals on DOM nodes (__reactFiber$)', $vue3: 'Vue app on DOM nodes (__vue_app__)',
+  $vue2: 'Vue instance on DOM nodes (__vue__)', $nuxt: 'Nuxt instance in the Vue app ($nuxt.versions)',
 };
-const LEVELS = { 3: 'Sicher', 2: 'Wahrscheinlich', 1: 'Möglich' };
+const LEVELS = { 3: 'Certain', 2: 'Likely', 1: 'Possible' };
 const level = (confidence) => (confidence >= 90 ? 3 : confidence >= 65 ? 2 : 1);
 
 const params = new URLSearchParams(location.search);
@@ -26,9 +28,14 @@ const open = new Set();
 let state = null;
 let rendered = '';
 
-function icon(name) {
-  const entry = ICONS[name];
-  if (!entry) return el('span', { className: 'initial', textContent: name[0], ariaHidden: 'true' });
+function icon({ name, cat }) {
+  const entry = ICONS[name] ?? ICONS[`category:${cat}`];
+  if (typeof entry === 'string') {
+    if (!entry.startsWith('lucide-')) return el('img', { className: 'icon logo', src: `icons/tech/${entry}`, alt: '' });
+    const symbol = el('span', { className: 'icon symbol', ariaHidden: 'true' });
+    symbol.style.maskImage = `url("icons/tech/${entry}")`;
+    return symbol;
+  }
   const [hex, path] = entry;
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
@@ -36,7 +43,7 @@ function icon(name) {
   svg.setAttribute('aria-hidden', 'true');
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const brightness = (r * 299 + g * 587 + b * 114) / 255000;
-  // Sehr dunkle oder helle Markenfarben wären in einem der Themes unsichtbar: dann Textfarbe.
+  // Very dark or light brand colors would be invisible in one of the themes: use the text color instead.
   if (brightness > 0.2 && brightness < 0.85) svg.style.setProperty('--brand', `#${hex}`);
   const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   shape.setAttribute('d', path);
@@ -46,10 +53,10 @@ function icon(name) {
 
 function explanation({ confidence, unverified, evidence }) {
   const kinds = new Set(evidence.map((e) => e.kind)).size;
-  const basis = kinds > 1 ? `${kinds} verschiedene Arten von Hinweisen stützen sich gegenseitig.`
-    : evidence[0].kind === 'implied' ? 'Nicht direkt gesehen, nur aus anderen Funden abgeleitet.'
-      : 'Beruht auf einer einzigen Art von Hinweis.';
-  return `${LEVELS[level(confidence)]}, ${confidence} %. ${basis}${unverified ? ' Diese Signatur ist noch an keiner echten Seite bestätigt, deshalb höchstens 80 %.' : ''}`;
+  const basis = kinds > 1 ? `${kinds} different kinds of evidence support each other.`
+    : evidence[0].kind === 'implied' ? 'Not seen directly, only inferred from other findings.'
+      : 'Based on a single kind of evidence.';
+  return `${LEVELS[level(confidence)]}, ${confidence}%. ${basis}${unverified ? ' This signature has not been confirmed on a real site yet, so it is capped at 80%.' : ''}`;
 }
 
 function details(tech) {
@@ -57,22 +64,22 @@ function details(tech) {
     const signal = PROBES[e.signal] ?? e.signal;
     return el('li', {},
       el('div', {}, el('span', { className: 'kind', textContent: KINDS[e.kind] }), el('code', { textContent: e.value ? `${signal}: ${e.value}` : signal })),
-      el('span', { className: 'percent', textContent: `${e.w} %`, title: 'So sicher wäre dieser Hinweis allein' }));
+      el('span', { className: 'percent', textContent: `${e.w}%`, title: 'Confidence if this were the only evidence' }));
   });
   return el('div', { className: 'why' },
     el('p', { textContent: explanation(tech) }),
     el('ul', {}, ...items),
-    el('a', { href: `https://${tech.site}`, target: '_blank', rel: 'noreferrer', textContent: `Website von ${tech.name}` }));
+    el('a', { href: `https://${tech.site}`, target: '_blank', rel: 'noreferrer', textContent: `${tech.name} website` }));
 }
 
 function row(tech) {
   const n = level(tech.confidence);
   const name = el('span', { className: 'name', textContent: tech.name });
   if (tech.version) name.append(el('span', { className: 'version', textContent: tech.version }));
-  const button = el('button', { type: 'button', className: 'row', title: `${LEVELS[n]}: Begründung anzeigen` },
-    icon(tech.name), name,
+  const button = el('button', { type: 'button', className: 'row', title: `${LEVELS[n]}: show evidence` },
+    icon(tech), name,
     el('span', { className: `strata l${n}`, ariaHidden: 'true' }, el('i'), el('i'), el('i')),
-    el('span', { className: 'percent', textContent: `${tech.confidence} %` }));
+    el('span', { className: 'percent', textContent: `${tech.confidence}%` }));
   const wrap = el('div', {}, button);
   const sync = () => {
     const isOpen = open.has(tech.name);
@@ -88,28 +95,50 @@ function row(tech) {
   return wrap;
 }
 
+function hosting() {
+  const ip = state.headers?.[state.docUrl]?.[':ip'] ?? '';
+  const { host, edge } = findHost(state.results);
+  const local = /^(?:127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.|\[?(?:::1|f[cd]|fe80))/i.test(ip);
+  const where = ip && `Server IP ${ip}`;
+  if (host) return { name: host.name, tech: host, confidence: host.confidence, note: [edge && `behind ${edge.name}`, !edge && where].filter(Boolean).join(', '), ip, edge };
+  if (edge) return { name: 'Hidden', tech: edge, note: `${edge.name} sits in front of the server, so the actual host is not visible.`, ip, edge };
+  if (local) return { name: 'Local network', note: where, ip };
+  if (ip) return { name: 'Unknown provider', note: where, ip, lookup: true };
+  return { name: 'Not known yet', note: 'Reload the page to read the server address.', ip };
+}
+
+function renderHosting() {
+  const { name, tech, confidence, note, ip, lookup } = hosting();
+  const small = el('small', { textContent: note });
+  if (lookup) small.append(' · ', el('a', { href: `https://stat.ripe.net/${encodeURIComponent(ip)}`, target: '_blank', rel: 'noreferrer', textContent: 'look up at RIPE' }));
+  $('hosting').hidden = false;
+  $('hosting').replaceChildren(icon(tech ?? { name: '', cat: 'hosting' }), el('div', {}, 'Hosting: ', el('b', { textContent: name }), small),
+    ...(confidence ? [el('span', { className: 'percent', textContent: `${confidence}%` })] : []));
+}
+
 function render() {
-  const fingerprint = JSON.stringify([state?.url, state?.results, state?.error, state?.headersSeen]);
-  if (fingerprint === rendered) return; // offene Zeilen und Fokus nicht grundlos neu aufbauen
+  const fingerprint = JSON.stringify([state?.url, state?.results, state?.error, state?.headersSeen, state?.docUrl]);
+  if (fingerprint === rendered) return; // do not rebuild open rows and focus without a reason
   rendered = fingerprint;
 
   const results = state?.results;
   $('copy').hidden = !results?.length;
+  if (results) renderHosting(); else $('hosting').hidden = true;
   $('notice').hidden = !results || state.headersSeen;
-  if (state?.url) { try { $('host').textContent = new URL(state.url).hostname || 'SiteStrata'; } catch { /* Titel bleibt */ } }
+  if (state?.url) { try { $('host').textContent = new URL(state.url).hostname || 'SiteStrata'; } catch { /* keep the title */ } }
 
   if (!results) {
-    $('summary').textContent = state?.error ? 'Keine Analyse möglich' : 'Seite wird gelesen …';
+    $('summary').textContent = state?.error ? 'Analysis not possible' : 'Reading page …';
     $('list').replaceChildren(...(state?.error
-      ? [el('p', { className: 'message', textContent: 'Der Browser erlaubt Erweiterungen auf dieser Seite nicht. Das gilt für interne Seiten, Fehlerseiten, den Web Store und lokale Dateien. Öffne eine normale Website und versuche es dort.' })] : []));
+      ? [el('p', { className: 'message', textContent: 'The browser does not allow extensions on this page. This applies to internal pages, error pages, the Web Store and local files. Open a regular website and try again there.' })] : []));
     return;
   }
 
-  $('notice').firstElementChild.textContent = 'Dieser Tab war schon offen. Für Server und CDN fehlen noch die HTTP-Header.';
+  $('notice').firstElementChild.textContent = 'This tab was already open. The HTTP headers for server and CDN are still missing.';
   const sure = results.filter((t) => level(t.confidence) === 3).length;
-  $('summary').textContent = results.length ? `${results.length} erkannt, davon ${sure} sicher` : 'Nichts erkannt';
+  $('summary').textContent = results.length ? `${results.length} detected, ${sure} of them certain` : 'Nothing detected';
   if (!results.length) {
-    $('list').replaceChildren(el('p', { className: 'message', textContent: `Keine der ${RULES.length} bekannten Technologien hat hier Spuren hinterlassen.` }));
+    $('list').replaceChildren(el('p', { className: 'message', textContent: `None of the ${RULES.length} known technologies left a trace here.` }));
     return;
   }
   $('list').replaceChildren(...Object.entries(CATEGORIES).flatMap(([cat, label]) => {
@@ -124,12 +153,14 @@ $('copy').addEventListener('click', async () => {
     name, category: CATEGORIES[cat], version: version || null, confidence,
     evidence: evidence.map(({ kind, signal, value, w }) => ({ kind, signal, value: value || undefined, weight: w })),
   }));
-  let label = 'Kopiert';
+  const { name, edge, ip } = hosting();
+  const host = { provider: ['Hidden', 'Unknown provider', 'Not known yet'].includes(name) ? null : name, behind: edge?.name ?? null, ip: ip || null };
+  let label = 'Copied';
   try {
-    await navigator.clipboard.writeText(JSON.stringify({ url: state.url, technologies }, null, 2));
-  } catch { label = 'Fehlgeschlagen'; }
+    await navigator.clipboard.writeText(JSON.stringify({ url: state.url, hosting: host, technologies }, null, 2));
+  } catch { label = 'Failed'; }
   $('copy').textContent = label;
-  setTimeout(() => { $('copy').textContent = 'JSON kopieren'; }, 1500);
+  setTimeout(() => { $('copy').textContent = 'Copy JSON'; }, 1500);
 });
 
 chrome.storage.session.onChanged.addListener((changes) => {

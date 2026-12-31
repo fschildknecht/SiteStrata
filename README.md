@@ -1,52 +1,61 @@
 # SiteStrata
 
-Browser-Erweiterung für Chrome und Edge. Sie erkennt, womit eine Website gebaut ist, und zeigt zu jedem Fund die Belege und die Sicherheit in Prozent. Die Anzahl der Funde steht am Icon in der Symbolleiste.
+A browser extension for Chrome and Edge. It detects what a website is built with and shows the evidence and the confidence in percent for every finding. The number of findings is displayed on the toolbar icon.
 
-Alles läuft lokal im Browser. Es gibt keinen Server, und es werden keine Daten verschickt. Ergebnisse liegen nur im Arbeitsspeicher und verschwinden beim Schliessen des Browsers. Von Cookies wird nur der Name gelesen.
+Everything runs locally in the browser. There is no server and no data is sent anywhere. Results are kept in memory only and disappear when the browser is closed. Of cookies, only the name is read.
 
-## Installieren
+## Installation
 
-1. `chrome://extensions` öffnen (in Edge `edge://extensions`)
-2. Entwicklermodus einschalten
-3. «Entpackte Erweiterung laden» wählen und den Ordner `extension` angeben
+1. Open `chrome://extensions` (in Edge `edge://extensions`)
+2. Turn on developer mode
+3. Choose "Load unpacked" and select the `extension` folder
 
-Tabs, die schon offen waren, einmal neu laden. Erst dann sind auch die HTTP-Header bekannt.
+Reload tabs that were already open once. Only then are the HTTP headers known.
 
-## Wie die Sicherheit entsteht
+## How the confidence is calculated
 
-Jede Signatur hat ein Gewicht: So sicher wäre die Technologie, wenn nur dieser Hinweis vorläge. Die Gewichte sind Einschätzungen, keine gemessenen Trefferquoten.
+Every signature has a weight: how certain the technology would be if this were the only evidence. The weights are estimates, not measured hit rates.
 
-- Pro Signalart (Header, geladene Datei, JavaScript-Variable usw.) zählt nur der stärkste Hinweis.
-- Verschiedene Arten verstärken sich: 60 % und 50 % ergeben zusammen 80 %.
-- Aus einem Fund können weitere folgen, etwa React aus Next.js.
-- Signaturen, die noch an keiner echten Seite oder Dokumentation bestätigt sind, erreichen höchstens 80 %.
-- Unter 40 % wird nichts angezeigt, und mehr als 99 % gibt es nie.
+- Only the strongest evidence per kind counts (header, loaded file, JavaScript variable and so on).
+- Different kinds reinforce each other: 60% and 50% add up to 80%.
+- One finding can imply others, for example React from Next.js.
+- Signatures not yet confirmed by a real site or documentation reach 80% at most.
+- Nothing is shown below 40%, and the confidence never exceeds 99%.
 
-| Stufe | Sicherheit |
+| Level | Confidence |
 |---|---|
-| Sicher | ab 90 % |
-| Wahrscheinlich | 65 bis 89 % |
-| Möglich | 40 bis 64 % |
+| Certain | 90% and above |
+| Likely | 65 to 89% |
+| Possible | 40 to 64% |
 
-## Technologie ergänzen
+## Adding a technology
 
-Einen Eintrag in der passenden Datei unter `extension/rules/` hinzufügen. Das Format steht im Kopf von `extension/rules.js`. Danach:
+Add an entry to the matching file in `extension/rules/`. The format is described at the top of `extension/rules.js`. Then run:
 
 ```
 npm install
-npm run icons   # nur bei neuem Icon
+npm run icons   # only for a new icon
 npm test
 ```
 
-## Aufbau
+## Structure
 
-| Datei | Aufgabe |
+| File | Purpose |
 |---|---|
-| `extension/rules.js` | Format, Gewichte und Kategorien |
-| `extension/rules/*.js` | Signaturen, nach Themen aufgeteilt |
-| `extension/collect.js` | liest Signale aus der Seite |
-| `extension/engine.js` | macht aus Signalen Belege und Prozentwerte |
-| `extension/background.js` | HTTP-Header, Scan-Zeitpunkte, Zähler am Icon |
-| `extension/popup.*` | Oberfläche |
+| `extension/rules.js` | format, weights and categories |
+| `extension/rules/*.js` | signatures, grouped by topic |
+| `extension/collect.js` | reads signals from the page |
+| `extension/engine.js` | turns signals into evidence and percentages |
+| `extension/background.js` | HTTP headers, scan timing, counter on the icon |
+| `extension/network-lookup.js` | maps the server IP to a hosting provider locally, data in `networks.js` (`npm run networks`) |
+| `extension/popup.*` | user interface, including the hosting line at the top |
 
-Die Marken-Icons stammen aus [simple-icons](https://github.com/simple-icons/simple-icons) (CC0). Die Markenrechte liegen bei den jeweiligen Inhabern.
+## Icons
+
+`npm run icons` builds `extension/icons.js`. Sources, in this order:
+
+1. free collections: [simple-icons](https://github.com/simple-icons/simple-icons) and [gilbarbara/logos](https://github.com/gilbarbara/logos) (CC0), [devicon](https://github.com/devicons/devicon) (MIT)
+2. the vendor's website icon, fetched once with `python scripts/fetch-favicons.py`
+3. a neutral symbol from [Lucide](https://github.com/lucide-icons/lucide) (ISC)
+
+All icons ship with the extension, nothing is loaded while browsing. Trademarks and logos belong to their respective owners and are used for identification only. License texts: `extension/icons/LICENSES.txt`.

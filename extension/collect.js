@@ -1,15 +1,15 @@
-// Diese Funktionen werden per chrome.scripting in die Seite injiziert.
-// Sie müssen eigenständig sein: kein Zugriff auf Importe oder äussere Variablen.
+// These functions are injected into the page via chrome.scripting.
+// They must be self-contained: no access to imports or outer variables.
 
 /** Isolierte Umgebung: DOM, Meta-Tags, geladene URLs, CSS-Variablen, Protokoll. */
-export function collectPage({ dom, css, metaNames }) {
+export function collectPage({ dom, css, metaNames, script }) {
   const urls = new Set();
   const addUrl = (u) => {
     if (u && urls.size < 1000 && /^https?:/.test(u)) urls.add(u.slice(0, 400));
   };
   for (const el of document.querySelectorAll('script[src], iframe[src]')) addUrl(el.src);
   for (const el of document.querySelectorAll('link[href]')) {
-    // preconnect/dns-prefetch/canonical belegen keine Nutzung
+    // preconnect/dns-prefetch/canonical do not prove usage
     if (/stylesheet|preload|modulepreload|icon/i.test(el.rel)) addUrl(el.href);
   }
   for (const entry of performance.getEntriesByType('resource')) addUrl(entry.name);
@@ -36,7 +36,43 @@ export function collectPage({ dom, css, metaNames }) {
     }
   }
 
+  const hints = [...document.querySelectorAll('link[rel~="preconnect"][href], link[rel~="dns-prefetch"][href]')].slice(0, 60).map((el) => el.href);
+  const metaCsp = document.querySelector('meta[http-equiv="content-security-policy" i]')?.content ?? '';
+
+  // Inline code: only which pattern occurs is returned, never the content.
+  const code = [];
+  for (let size = 0, i = 0; i < document.scripts.length && size < 800000; i++) {
+    const text = document.scripts[i].src ? '' : document.scripts[i].textContent.slice(0, 400000);
+    if (text) { code.push(text); size += text.length; }
+  }
+  const scriptHits = [];
+  script.forEach(({ source, flags }, i) => {
+    const re = new RegExp(source, flags);
+    if (code.some((text) => re.test(text))) scriptHits.push(i);
+  });
+
+  // Labels and file names of small graphics: they reveal payment logos.
+  const labels = new Set();
+  const addLabel = (s) => { if (s && s.length < 80 && labels.size < 1500) labels.add(s.trim()); };
+  const fileName = (u) => (u && !u.startsWith('data:') ? u.split(/[?#]/)[0].split('/').pop() : '');
+  for (const el of document.querySelectorAll('img')) {
+    for (const s of [el.alt, el.title, fileName(el.getAttribute('src')), fileName(el.dataset.src)]) addLabel(s);
+  }
+  for (const el of document.querySelectorAll('svg')) {
+    for (const s of [el.getAttribute('aria-label'), el.getAttribute('aria-labelledby'), el.id, el.querySelector('title')?.textContent]) addLabel(s);
+  }
+  for (const el of document.querySelectorAll('svg use')) addLabel((el.getAttribute('href') || el.getAttribute('xlink:href') || '').split('#').pop());
+  for (const el of document.querySelectorAll('[class*="payment" i] *, [class*="zahlung" i] *')) {
+    if (el.children.length === 0 && el.textContent.length < 40) addLabel(el.textContent);
+    addLabel(el.getAttribute('aria-label') || el.getAttribute('title'));
+    if (typeof el.className === 'string') el.className.split(/\s+/).forEach(addLabel);
+  }
+
   return {
+    hints,
+    metaCsp,
+    script: scriptHits,
+    labels: [...labels],
     href: location.href,
     title: document.title.trim().slice(0, 200),
     urls: [...urls],
@@ -48,8 +84,8 @@ export function collectPage({ dom, css, metaNames }) {
 }
 
 /**
- * Umgebung der Seite: globale Variablen.
- * 'a.b.c' = Pfad, 'name*' = Präfix eines Globals, '$name' = Spezialprüfung unten.
+ * Environment of the page: global variables.
+ * 'a.b.c' = path, 'name*' = prefix of a global, '$name' = special check below.
  */
 export function collectGlobals(paths) {
   const hits = {};
@@ -66,11 +102,11 @@ export function collectGlobals(paths) {
       }
       const parts = path.split('.');
       let value = window[parts[0]];
-      // <div id="Stripe"> erzeugt window.Stripe: das ist kein Beleg.
+      // <div id="Stripe"> creates window.Stripe: that is no evidence.
       if (value instanceof Element || value instanceof HTMLCollection || (value && value.window === value)) continue;
       for (let i = 1; i < parts.length && value != null; i++) value = value[parts[i]];
       if (value !== undefined && value !== null && value !== false) hits[path] = describe(value);
-    } catch { /* Getter der Seite dürfen fehlschlagen */ }
+    } catch { /* getters of the page may throw */ }
   }
 
   // Frameworks ohne Globals hinterlassen Spuren direkt an DOM-Knoten.
@@ -92,6 +128,6 @@ export function collectGlobals(paths) {
         }
       }
     }
-  } catch { /* siehe oben */ }
+  } catch { /* see above */ }
   return hits;
 }
