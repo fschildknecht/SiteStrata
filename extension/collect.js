@@ -38,6 +38,7 @@ export function collectPage({ dom, css, metaNames }) {
 
   return {
     href: location.href,
+    title: document.title.trim().slice(0, 200),
     urls: [...urls],
     metas,
     dom: domHits,

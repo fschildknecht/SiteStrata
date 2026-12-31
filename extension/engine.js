@@ -2,6 +2,7 @@
 // Keine Browser-APIs hier, damit die Logik in Node testbar bleibt.
 
 export const MIN_CONFIDENCE = 40; // darunter wird nichts angezeigt und nichts gezählt
+export const MAX_UNVERIFIED = 80; // Obergrenze für Signaturen, die noch niemand an einer echten Seite gesehen hat
 export const MAX_CONFIDENCE = 99; // 100 % gibt es nicht: jede Signatur lässt sich fälschen
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -22,6 +23,7 @@ export function compileRules(rules) {
     header: (rule.header ?? []).map(([name, re, w]) => ({ name, re, w })),
     meta: (rule.meta ?? []).map(([name, re, w]) => ({ name, re, w })),
     cookie: (rule.cookie ?? []).map(([re, w]) => ({ re, w })),
+    title: (rule.title ?? []).map(([re, w]) => ({ re, w })),
     js: (rule.js ?? []).map(([path, w, re]) => ({ path, w, re })),
     css: (rule.css ?? []).map(([name, w, version]) => ({ name, w, version })),
     dom: (rule.dom ?? []).map(([selector, w, attr]) => ({ selector, w, attr })),
@@ -58,7 +60,7 @@ const withoutQuery = (url) => clip(url.replace(/[?#].*$/, ''));
  * Rückgabe: { [Technologie]: { [Schlüssel]: { kind, signal, value, w, version } } }
  */
 export function findEvidence(compiled, signals) {
-  const { urls = [], headers = {}, metas = [], cookies = [], js = {}, css = {}, dom = {}, protocol = '' } = signals;
+  const { urls = [], headers = {}, metas = [], cookies = [], js = {}, css = {}, dom = {}, protocol = '', title = '' } = signals;
   const found = {};
 
   for (const rule of compiled) {
@@ -88,6 +90,10 @@ export function findEvidence(compiled, signals) {
     for (const { re, w } of rule.cookie) {
       const name = cookies.find((c) => re.test(c));
       if (name) add('cookie', name, w); // nur der Name, nie der Wert
+    }
+    for (const { re, w } of rule.title) {
+      const m = re.exec(title);
+      if (m) add('title', title.slice(0, 80), w, '', m[1] ?? '');
     }
     for (const { path, w, re } of rule.js) {
       if (!Object.hasOwn(js, path)) continue;
@@ -138,6 +144,7 @@ export function evaluate(compiled, found) {
   for (const rule of compiled) {
     for (const [child, w] of Object.entries(rule.implies)) (parents[child] ??= []).push([rule.name, w]);
   }
+  const unverified = new Set(compiled.filter((r) => r.unverified).map((r) => r.name));
   const memo = new Map();
   const resolve = (name) => {
     if (memo.has(name)) return memo.get(name);
@@ -148,7 +155,7 @@ export function evaluate(compiled, found) {
         evidence.push({ kind: 'implied', signal: parent, value: '', w: Math.round((confidence * w) / 100), version: '' });
       }
     }
-    const result = { confidence: evidence.length ? combine(evidence) : 0, evidence };
+    const result = { confidence: evidence.length ? Math.min(combine(evidence), unverified.has(name) ? MAX_UNVERIFIED : MAX_CONFIDENCE) : 0, evidence };
     memo.set(name, result);
     return result;
   };
@@ -160,7 +167,7 @@ export function evaluate(compiled, found) {
       // Genaueste Version gewinnt, bei Gleichstand die aus dem stärkeren Beleg.
       const version = evidence.map((e) => e.version).filter(Boolean)
         .reduce((a, b) => (!a || b.split('.').length > a.split('.').length ? b : a), '');
-      return { name: rule.name, cat: rule.cat, site: rule.site, version: version.slice(0, 24), confidence, evidence };
+      return { name: rule.name, cat: rule.cat, site: rule.site, version: version.slice(0, 24), confidence, unverified: Boolean(rule.unverified), evidence };
     })
     .filter((t) => t.confidence >= MIN_CONFIDENCE)
     .sort((a, b) => b.confidence - a.confidence || a.name.localeCompare(b.name));

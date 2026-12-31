@@ -19,6 +19,7 @@ Jede Signatur hat ein Gewicht: So sicher wäre die Technologie, wenn nur dieser 
 - Pro Signalart (Header, geladene Datei, JavaScript-Variable usw.) zählt nur der stärkste Hinweis.
 - Verschiedene Arten verstärken sich: 60 % und 50 % ergeben zusammen 80 %.
 - Aus einem Fund können weitere folgen, etwa React aus Next.js.
+- Signaturen, die noch an keiner echten Seite oder Dokumentation bestätigt sind, erreichen höchstens 80 %.
 - Unter 40 % wird nichts angezeigt, und mehr als 99 % gibt es nie.
 
 | Stufe | Sicherheit |
@@ -29,7 +30,7 @@ Jede Signatur hat ein Gewicht: So sicher wäre die Technologie, wenn nur dieser 
 
 ## Technologie ergänzen
 
-Einen Eintrag in `extension/rules.js` hinzufügen, das Format steht dort im Kopf. Danach:
+Einen Eintrag in der passenden Datei unter `extension/rules/` hinzufügen. Das Format steht im Kopf von `extension/rules.js`. Danach:
 
 ```
 npm install
@@ -41,7 +42,8 @@ npm test
 
 | Datei | Aufgabe |
 |---|---|
-| `extension/rules.js` | Signaturen und Kategorien |
+| `extension/rules.js` | Format, Gewichte und Kategorien |
+| `extension/rules/*.js` | Signaturen, nach Themen aufgeteilt |
 | `extension/collect.js` | liest Signale aus der Seite |
 | `extension/engine.js` | macht aus Signalen Belege und Prozentwerte |
 | `extension/background.js` | HTTP-Header, Scan-Zeitpunkte, Zähler am Icon |

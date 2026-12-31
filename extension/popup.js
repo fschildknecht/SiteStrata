@@ -9,7 +9,7 @@ const el = (tag, props = {}, ...children) => {
 };
 
 const KINDS = {
-  url: 'Geladene Datei', header: 'HTTP-Header', meta: 'Meta-Tag', cookie: 'Cookie', js: 'JavaScript-Variable',
+  url: 'Geladene Datei', header: 'HTTP-Header', meta: 'Meta-Tag', cookie: 'Cookie', title: 'Seitentitel', js: 'JavaScript-Variable',
   css: 'CSS-Variable', dom: 'HTML-Element', protocol: 'Übertragungsprotokoll', implied: 'Folgt aus',
 };
 const PROBES = {
@@ -44,12 +44,12 @@ function icon(name) {
   return svg;
 }
 
-function explanation({ confidence, evidence }) {
+function explanation({ confidence, unverified, evidence }) {
   const kinds = new Set(evidence.map((e) => e.kind)).size;
   const basis = kinds > 1 ? `${kinds} verschiedene Arten von Hinweisen stützen sich gegenseitig.`
     : evidence[0].kind === 'implied' ? 'Nicht direkt gesehen, nur aus anderen Funden abgeleitet.'
       : 'Beruht auf einer einzigen Art von Hinweis.';
-  return `${LEVELS[level(confidence)]}, ${confidence} %. ${basis}`;
+  return `${LEVELS[level(confidence)]}, ${confidence} %. ${basis}${unverified ? ' Diese Signatur ist noch an keiner echten Seite bestätigt, deshalb höchstens 80 %.' : ''}`;
 }
 
 function details(tech) {

@@ -19,7 +19,7 @@ test('Regelwerk ist in sich stimmig', () => {
   names.forEach((n) => visit(n, []));
   for (const r of compiled) {
     assert.ok(CATEGORIES[r.cat], `${r.name}: Kategorie`);
-    const signals = [...r.url, ...r.header, ...r.meta, ...r.cookie, ...r.js, ...r.css, ...r.dom, ...r.protocol.map(([, w]) => ({ w }))];
+    const signals = [...r.url, ...r.header, ...r.meta, ...r.cookie, ...r.title, ...r.js, ...r.css, ...r.dom, ...r.protocol.map(([, w]) => ({ w }))];
     assert.ok(signals.length || implied.has(r.name), `${r.name}: nie erkennbar`);
     for (const s of signals) {
       assert.ok(s.w > 0 && s.w <= 100, `${r.name}: Gewicht`);
@@ -64,6 +64,18 @@ test('GA4, OneTrust und Tailwind 4 liefern Versionen', () => {
   assert.equal(r.OneTrust.version, '202611.1.0');
   assert.equal(r['Tailwind CSS'].version, '4');
   assert.ok(!r['Google Analytics'].evidence[0].signal.includes('?'), 'Query-Parameter gehören nicht in Belege');
+});
+
+test('Hosting-Panels über Header, Cookie und Titel', () => {
+  assert.ok(detect({ headers: { 'x-powered-by': 'PHP/8.3.1, PleskLin' } }).Plesk);
+  assert.equal(detect({ headers: { server: 'MiniServ/2.105' } }).Webmin.version, '2.105');
+  assert.equal(detect({ title: 'Plesk Obsidian 18.0.70' }).Plesk.version, '18.0.70');
+  assert.equal(detect({ title: 'Wie installiere ich Plesk?' }).Plesk, undefined);
+});
+
+test('Unbestätigte Signaturen sind gedeckelt', () => {
+  const rules = compileRules([{ name: 'X', cat: 'library', site: 'x.test', unverified: true, js: [['x', 97]] }]);
+  assert.equal(evaluate(rules, findEvidence(rules, { js: { x: '' } }))[0].confidence, 80);
 });
 
 test('Belege mehrerer Scans werden vereint', () => {
