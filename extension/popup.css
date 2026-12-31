@@ -1,0 +1,55 @@
+:root {
+  color-scheme: light dark;
+  --blue: #2f6699; --yellow: #f6b545; --orange: #e4703a; --teal: #1f8a86;
+  --bg: light-dark(#fff, #171c21);
+  --text: light-dark(#1b2730, #e8edf1);
+  --muted: light-dark(#566572, #9dabb7);
+  --line: light-dark(#dfe5ea, #2c353d);
+  --hover: light-dark(#f1f5f8, #1f262d);
+  --empty: light-dark(#d5dce2, #3a454e);
+  --notice: light-dark(#fff3dc, #3a2f1a);
+  --link: light-dark(#2f6699, #8fbce3);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { width: 400px; margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--orange); outline-offset: -2px; }
+
+header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--blue); color: #fff; }
+.site { flex: 1; min-width: 0; }
+h1 { margin: 0; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#summary { margin: 0; font-size: 12px; }
+#copy { flex: none; padding: 5px 10px; font-size: 12px; background: transparent; border: 1px solid #ffffff80; border-radius: 6px; }
+#copy:hover { background: #ffffff26; }
+
+#notice { display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: var(--notice); font-size: 12px; }
+#notice span { flex: 1; }
+#reload { flex: none; padding: 3px 8px; background: transparent; border: 1px solid currentColor; border-radius: 6px; }
+
+main { padding: 4px 0 10px; min-height: 90px; }
+h2 { margin: 12px 14px 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 14px; border: 0; background: transparent; text-align: left; }
+.row:hover, .row[aria-expanded="true"] { background: var(--hover); }
+.icon { flex: none; width: 20px; height: 20px; fill: var(--brand, currentColor); }
+.initial { flex: none; width: 20px; height: 20px; border: 1px solid var(--empty); border-radius: 5px; color: var(--muted); font-size: 11px; line-height: 18px; text-align: center; }
+.name { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.version { margin-left: 6px; font-weight: 400; font-size: 12px; color: var(--muted); }
+
+/* Sicherheit als Gesteinsschichten: je mehr Schichten, desto sicherer */
+.strata { flex: none; display: grid; gap: 2px; width: 22px; }
+.strata i { height: 4px; border-radius: 1px; background: var(--empty); }
+.l1 i:nth-child(n+3), .l2 i:nth-child(3), .l3 i:nth-child(3) { background: var(--teal); }
+.l2 i:nth-child(2), .l3 i:nth-child(2) { background: var(--orange); }
+.l3 i:nth-child(1) { background: var(--yellow); }
+.percent { flex: none; width: 36px; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+.why { padding: 4px 14px 12px 44px; background: var(--hover); font-size: 12px; }
+.why p { margin: 0 0 6px; }
+.why ul { list-style: none; margin: 0 0 8px; padding: 0; }
+.why li { display: flex; gap: 10px; padding: 5px 0; border-top: 1px solid var(--line); }
+.why li > div { flex: 1; min-width: 0; }
+.kind { color: var(--muted); }
+code { display: block; font: 12px/1.4 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+a { color: var(--link); }
+.message { margin: 24px 14px; color: var(--muted); }
